@@ -19,7 +19,7 @@
     <div><b id="p-elo">–</b>Elo</div>
     <div><b id="p-rank">–</b>Rank</div>
     <div><b id="p-peak">–</b>Peak</div>
-    <div><b id="p-n">–</b>Matches / Wins</div>
+    <div><b id="p-n">–</b>Matches / Wins / Rate</div>
   </div>
 </div></section>
 
@@ -49,7 +49,7 @@ const id = new URLSearchParams(location.search).get('id');
 Promise.all([fetch(`data/players/${encodeURIComponent(id)}.json`, { cache: 'no-cache' }).then((r) => r.json()), fetch('data/summary.json', { cache: 'no-cache' }).then((r) => r.json())]).then(([p, s]) => {
   document.title = `${p.name} · Snooker Ratings`;
   document.getElementById('p-name').textContent = p.name;
-  document.getElementById('p-country').textContent = p.country || '\u00a0';
+  document.getElementById('p-country').textContent = [p.country, p.born ? 'Born ' + p.born : ''].filter(Boolean).join(' · ') || '\u00a0';
   const last = p.history[p.history.length - 1];
   document.getElementById('p-elo').textContent = last[1];
   const rk = s.ranking.findIndex((r) => r.id === p.id);
@@ -57,7 +57,8 @@ Promise.all([fetch(`data/players/${encodeURIComponent(id)}.json`, { cache: 'no-c
   const peak = p.history.reduce((a, b) => (b[1] > a[1] ? b : a));
   document.getElementById('p-peak').textContent = `${peak[1]}`;
   document.getElementById('p-peak').title = peak[0];
-  document.getElementById('p-n').textContent = `${fmt(p.matches.length)} / ${fmt(p.matches.filter((m) => m[5] > m[6]).length)}`;
+  const nw = p.matches.filter((m) => m[5] > m[6]).length;
+  document.getElementById('p-n').textContent = `${fmt(p.matches.length)} / ${fmt(nw)} / ${(100 * nw / p.matches.length).toFixed(1)}%`;
   lineChart(document.getElementById('p-chart'), [{ name: p.name, points: p.history, hi: true }], { band: true, label: `Rating history of ${p.name}` });
 
   const body = document.getElementById('m-body'), more = document.getElementById('more');

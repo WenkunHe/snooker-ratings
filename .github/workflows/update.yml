@@ -21,6 +21,8 @@ jobs:
         timeout-minutes: 10
       - name: Fetch new results
         run: python scripts/scrape.py
+      - name: Fetch birth dates of new players
+        run: cd scripts && python players.py --limit 300
       - name: Recompute ratings
         run: cd scripts && python build.py
       - name: Commit

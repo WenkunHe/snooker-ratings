@@ -12,6 +12,8 @@ OUT = os.path.join(ROOT, 'docs', 'data')
 
 events = {e['id']: e for e in json.load(open(os.path.join(ROOT, 'data', 'events.json')))}
 matches = json.load(open(os.path.join(ROOT, 'data', 'matches.json')))
+_pp = os.path.join(ROOT, 'data', 'players.json')
+birth = {int(k): v.get('born', '') for k, v in json.load(open(_pp)).items()} if os.path.exists(_pp) else {}
 today = dt.date.today().toordinal()
 
 rounds = defaultdict(set)
@@ -47,7 +49,7 @@ os.makedirs(os.path.join(OUT, 'players'))
 rank = []
 for p in model.days:
     d = model.days[p]
-    rank.append({'id': p, 'name': info[p]['name'], 'country': info[p]['country'],
+    rank.append({'id': p, 'name': info[p]['name'], 'country': info[p]['country'], 'born': birth.get(p, ''),
                  'elo': round(float(model.r[p][-1]) * ELO + OFFSET), 'n': len(model.g[p]), 'w': sum(1 for g in model.g[p] if g[3] == 1.0),
                  'last': dt.date.fromordinal(int(d[-1])).isoformat(), 'active': bool(d[-1] > last_day - ACTIVE_DAYS)})
 rank.sort(key=lambda r: -r['elo'])
@@ -61,7 +63,7 @@ for p in model.days:
         me, op = (1, 2) if m['p1'] == p else (2, 1)
         ms.append([dt.date.fromordinal(m['_day']).isoformat(), events[m['ev']]['name'], m[f'p{op}'], m[f'n{op}'],
                    elo(m[f'p{op}'], m['_day']), m[f's{me}'], m[f's{op}']])
-    json.dump({'id': p, **info[p], 'history': hist, 'matches': ms},
+    json.dump({'id': p, **info[p], 'born': birth.get(p, ''), 'history': hist, 'matches': ms},
               open(os.path.join(OUT, 'players', f'{p}.json'), 'w'), separators=(',', ':'))
 
 # history of the current top 10 active players, one point per 14 days
