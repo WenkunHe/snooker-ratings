@@ -70,8 +70,7 @@ td.lo { color: var(--mute); }
 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 14px; }
 .lg { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 13.5px; color: var(--ink); cursor: pointer; transition: opacity .12s, border-color .12s; }
-.lg i { width: 14px; height: 4px; border-radius: 2px; flex: none; }
-.lg .lg-rk { color: var(--mute); font-variant-numeric: tabular-nums; font-size: 12px; }
+.lg i { width: 18px; height: 4px; border-radius: 2px; flex: none; }
 .lg:hover { border-color: var(--ink); }
 .lg[aria-pressed="true"] { border-color: var(--ink); background: var(--cream); font-weight: 600; }
 .lg.dim { opacity: .45; }

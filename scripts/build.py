@@ -83,4 +83,12 @@ json.dump({'updated': dt.date.today().isoformat(), 'last_match': dt.date.fromord
            'n_matches': len(games), 'n_players': len(model.days), 'first_season': '2014/15',
            'ranking': [r for r in rank if r['active']], 'top_history': series},
           open(os.path.join(OUT, 'summary.json'), 'w'), separators=(',', ':'))
+# cache-busting: reference app.js / style.css with a content hash so browsers never mix old and new
+import hashlib, re
+docs = os.path.join(ROOT, 'docs')
+ver = hashlib.sha1(b''.join(open(os.path.join(docs, f), 'rb').read() for f in ('app.js', 'style.css'))).hexdigest()[:10]
+for page in ('index.html', 'player.html'):
+    fp = os.path.join(docs, page)
+    txt = re.sub(r'(app\.js|style\.css)(\?v=[0-9a-f]+)?"', lambda m: f'{m.group(1)}?v={ver}"', open(fp).read())
+    open(fp, 'w').write(txt)
 print('players', len(model.days), 'active', sum(r['active'] for r in rank), 'matches', len(games))

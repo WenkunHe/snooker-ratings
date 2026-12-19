@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snooker Ratings</title>
 <meta name="description" content="Whole-History Ratings of professional snooker players since 2014/15, updated every 3 days.">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=b8115b0a27">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -54,7 +54,7 @@
   <a href="https://github.com/WenkunHe/snooker-ratings">Source on GitHub</a>
 </div></footer>
 
-<script src="app.js"></script>
+<script src="app.js?v=b8115b0a27"></script>
 <script>
 fetch('data/summary.json').then((r) => r.json()).then((d) => {
   document.getElementById('s-matches').textContent = fmt(d.n_matches);
@@ -67,7 +67,6 @@ fetch('data/summary.json').then((r) => r.json()).then((d) => {
   const btns = series.map((s, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lg'; b.setAttribute('aria-pressed', 'false');
     const sw = document.createElement('i'); sw.style.background = s.color; b.appendChild(sw);
-    const rk = document.createElement('span'); rk.className = 'lg-rk'; rk.textContent = i + 1; b.appendChild(rk);
     b.appendChild(document.createTextNode(s.name));
     b.addEventListener('mouseenter', () => box.highlight(i));
     b.addEventListener('mouseleave', () => box.highlight(null));
