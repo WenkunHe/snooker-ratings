@@ -61,7 +61,7 @@ fetch('data/summary.json').then((r) => r.json()).then((d) => {
   document.getElementById('s-players').textContent = fmt(d.n_players);
   document.getElementById('s-last').textContent = d.last_match;
   document.getElementById('s-upd').textContent = d.updated;
-  const COLORS = ['#D29B1C', '#2A78D6', '#D1495B', '#3F9B68', '#7B5EA7', '#E07B39', '#1B998B', '#C05299', '#5F6672', '#8C6D46'];
+  const COLORS = ['#D29B1C', '#2A78D6', '#D1495B', '#3F9B68', '#7B5EA7', '#E07B39', '#22A7C9', '#C05299', '#23272E', '#8C6D46'];
   const series = d.top_history.map((s, i) => ({ name: s.name, id: s.id, points: s.points, color: COLORS[i % COLORS.length] }));
   const box = document.getElementById('top-chart'), legend = document.getElementById('legend');
   const btns = series.map((s, i) => {
