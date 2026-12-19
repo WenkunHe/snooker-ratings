@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snooker Ratings</title>
+<meta name="description" content="Whole-History Ratings of professional snooker players since 2014/15, updated weekly.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">Snooker Ratings</a>
+  <nav><a href="#ranking">Ranking</a><a href="#about">About</a></nav>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <h1>Snooker Ratings</h1>
+  <p class="sub">Rating of professional snooker players, using the <a href="https://www.remi-coulom.fr/WHR/">WHR algorithm</a> and results from <a href="https://www.snooker.org/">snooker.org</a>. Updated weekly.</p>
+  <div class="stats">
+    <div><b id="s-matches">–</b>Matches</div>
+    <div><b id="s-players">–</b>Players</div>
+    <div><b id="s-last">–</b>Most recent match</div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="eyebrow">History</div>
+  <h2>Current top 10 since 2014/15</h2>
+  <div class="chart" id="top-chart"></div>
+  <p class="cap">Hover to highlight a player; click a line to open the player's page.</p>
+</div></section>
+
+<section class="band" id="ranking" style="padding-top:0"><div class="wrap">
+  <div class="eyebrow">Ranking</div>
+  <h2>Active players</h2>
+  <input class="search" id="q" type="search" placeholder="Search player" aria-label="Search player">
+  <div class="tbl"><table>
+    <thead><tr><th class="l">Rank</th><th class="l">Name</th><th class="l hide-sm">Country</th><th>Elo</th><th class="hide-sm">Matches</th></tr></thead>
+    <tbody id="rank-body"></tbody>
+  </table></div>
+  <div class="more"><button class="btn" id="more" type="button">Show all</button></div>
+</div></section>
+
+<section class="band about" id="about" style="padding-top:0"><div class="wrap">
+  <div class="eyebrow">About</div>
+  <h2>How it works</h2>
+  <p>Every professional match since the 2014/15 season (ranking, qualifying and invitational events) counts as one win or loss. Ratings are the maximum a posteriori estimate of Whole-History Rating, so later results also refine earlier ratings.</p>
+  <p>Active players have played within the last 12 months. A 200-point gap means the higher-rated player wins about 76% of matches.</p>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+  <span>Data: snooker.org · Updated <span id="s-upd">–</span></span>
+  <a href="https://github.com/WenkunHe/snooker-ratings">Source on GitHub</a>
+</div></footer>
+
+<script src="app.js"></script>
+<script>
+fetch('data/summary.json').then((r) => r.json()).then((d) => {
+  document.getElementById('s-matches').textContent = fmt(d.n_matches);
+  document.getElementById('s-players').textContent = fmt(d.n_players);
+  document.getElementById('s-last').textContent = d.last_match;
+  document.getElementById('s-upd').textContent = d.updated;
+  const series = d.top_history.map((s, i) => ({ name: s.name, id: s.id, points: s.points, hi: i === 0 }));
+  lineChart(document.getElementById('top-chart'), series, { labels: true, label: 'Rating history of the current top 10',
+    onclick: (s) => { location.href = 'player.html?id=' + s.id; } });
+
+  const body = document.getElementById('rank-body'), q = document.getElementById('q'), more = document.getElementById('more');
+  let all = false;
+  const render = () => {
+    const term = q.value.trim().toLowerCase();
+    let rows = d.ranking.map((r, i) => ({ ...r, rank: i + 1 }));
+    if (term) rows = rows.filter((r) => r.name.toLowerCase().includes(term) || r.country.toLowerCase().includes(term));
+    else if (!all) rows = rows.slice(0, 50);
+    body.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      const td = (txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = txt; tr.appendChild(c); return c; };
+      td(r.rank, 'l rk');
+      const n = td('', 'l'); const a = document.createElement('a'); a.href = 'player.html?id=' + r.id; a.textContent = r.name; n.appendChild(a);
+      td(r.country, 'l hide-sm lo'); td(r.elo, 'w'); td(fmt(r.n), 'hide-sm lo');
+      return tr;
+    }));
+    more.parentElement.hidden = all || !!term || d.ranking.length <= 50;
+  };
+  q.addEventListener('input', render);
+  more.addEventListener('click', () => { all = true; render(); });
+  render();
+});
+</script>
+</body>
+</html>

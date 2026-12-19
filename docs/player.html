@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player · Snooker Ratings</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./">Snooker Ratings</a>
+  <nav><a href="./#ranking">Ranking</a><a href="./#about">About</a></nav>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="eyebrow" id="p-country">&nbsp;</div>
+  <h1 id="p-name">–</h1>
+  <div class="stats">
+    <div><b id="p-elo">–</b>Elo</div>
+    <div><b id="p-rank">–</b>Rank</div>
+    <div><b id="p-peak">–</b>Peak</div>
+    <div><b id="p-n">–</b>Matches</div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Rating history</h2>
+  <div class="chart" id="p-chart"></div>
+  <p class="cap">Shaded band: ±1 standard deviation.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Matches</h2>
+  <div class="tbl"><table>
+    <thead><tr><th class="l">Date</th><th class="l hide-sm">Event</th><th class="l">Opponent</th><th>Opp. Elo</th><th>Result</th></tr></thead>
+    <tbody id="m-body"></tbody>
+  </table></div>
+  <div class="more"><button class="btn" id="more" type="button">Show all</button></div>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+  <span>Data: snooker.org</span>
+  <a href="https://github.com/WenkunHe/snooker-ratings">Source on GitHub</a>
+</div></footer>
+
+<script src="app.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get('id');
+Promise.all([fetch(`data/players/${encodeURIComponent(id)}.json`).then((r) => r.json()), fetch('data/summary.json').then((r) => r.json())]).then(([p, s]) => {
+  document.title = `${p.name} · Snooker Ratings`;
+  document.getElementById('p-name').textContent = p.name;
+  document.getElementById('p-country').textContent = p.country || '\u00a0';
+  const last = p.history[p.history.length - 1];
+  document.getElementById('p-elo').textContent = last[1];
+  const rk = s.ranking.findIndex((r) => r.id === p.id);
+  document.getElementById('p-rank').textContent = rk >= 0 ? rk + 1 : 'inactive';
+  const peak = p.history.reduce((a, b) => (b[1] > a[1] ? b : a));
+  document.getElementById('p-peak').textContent = `${peak[1]}`;
+  document.getElementById('p-peak').title = peak[0];
+  document.getElementById('p-n').textContent = fmt(p.matches.length);
+  lineChart(document.getElementById('p-chart'), [{ name: p.name, points: p.history, hi: true }], { band: true, label: `Rating history of ${p.name}` });
+
+  const body = document.getElementById('m-body'), more = document.getElementById('more');
+  const render = (all) => {
+    const rows = all ? p.matches : p.matches.slice(0, 50);
+    body.replaceChildren(...rows.map(([date, ev, oid, oname, oelo, a, b]) => {
+      const tr = document.createElement('tr');
+      const td = (txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = txt; tr.appendChild(c); return c; };
+      td(date, 'l lo'); td(ev, 'l hide-sm lo');
+      const o = td('', 'l'); const lk = document.createElement('a'); lk.href = 'player.html?id=' + oid; lk.textContent = oname; o.appendChild(lk);
+      td(oelo, 'lo'); td(`${a > b ? 'W' : 'L'} ${a}–${b}`, a > b ? 'w' : 'lo');
+      return tr;
+    }));
+    more.parentElement.hidden = all || p.matches.length <= 50;
+  };
+  more.addEventListener('click', () => render(true));
+  render(false);
+}).catch(() => { document.getElementById('p-name').textContent = 'Player not found'; });
+</script>
+</body>
+</html>
