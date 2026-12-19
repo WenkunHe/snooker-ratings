@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player · Snooker Ratings</title>
-<link rel="stylesheet" href="style.css?v=b8115b0a27">
+<link rel="stylesheet" href="style.css?v=251fa26903">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -43,7 +43,7 @@
   <a href="https://github.com/WenkunHe/snooker-ratings">Source on GitHub</a>
 </div></footer>
 
-<script src="app.js?v=b8115b0a27"></script>
+<script src="app.js?v=251fa26903"></script>
 <script>
 const id = new URLSearchParams(location.search).get('id');
 Promise.all([fetch(`data/players/${encodeURIComponent(id)}.json`).then((r) => r.json()), fetch('data/summary.json').then((r) => r.json())]).then(([p, s]) => {

@@ -61,17 +61,19 @@ function lineChart(box, series, opt = {}) {
       lines[i] = el('path', { d: path(s.points), fill: 'none', stroke: col(s), 'stroke-width': s.hi && !s.color ? 2.4 : 1.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
     }
     let cur = null;
-    // j = index to emphasise, null = show all; box.pinned (set by a legend) wins when nothing is hovered
+    // j = hovered index (or null); box.pinned (a Set filled by a legend) stays emphasised too
     const setHi = (j) => {
-      if (j == null && box.pinned != null) j = box.pinned;
       cur = j;
+      const on = new Set(box.pinned || []);
+      if (j != null) on.add(j);
       series.forEach((s, i) => {
-        const on = j === i;
-        lines[i].setAttribute('stroke-width', on ? 3.2 : (s.hi && !s.color ? 2.4 : 1.6));
-        lines[i].style.opacity = j == null || on ? 1 : 0.13;
+        const hit = on.has(i);
+        lines[i].setAttribute('stroke-width', hit ? 3.2 : (s.hi && !s.color ? 2.4 : 1.6));
+        lines[i].style.opacity = on.size === 0 || hit ? 1 : 0.13;
       });
+      for (const i of on) svg.insertBefore(lines[i], rule);
       if (j != null) svg.insertBefore(lines[j], rule);
-      if (opt.onhighlight) opt.onhighlight(j);
+      if (opt.onhighlight) opt.onhighlight(on);
     };
     box.highlight = (j) => setHi(j);
     const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);

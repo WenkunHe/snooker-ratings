@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snooker Ratings</title>
 <meta name="description" content="Whole-History Ratings of professional snooker players since 2014/15, updated every 3 days.">
-<link rel="stylesheet" href="style.css?v=b8115b0a27">
+<link rel="stylesheet" href="style.css?v=251fa26903">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -28,7 +28,7 @@
   <h2>Current top 10 since 2014/15</h2>
   <div class="legend" id="legend" role="group" aria-label="Players"></div>
   <div class="chart" id="top-chart"></div>
-  <p class="cap">Hover a name to show its line; click a name to keep it highlighted. Click a line to open the player's page.</p>
+  <p class="cap">Hover a name to show its line; click names to keep several highlighted. Click a line to open the player's page.</p>
 </div></section>
 
 <section class="band" id="ranking" style="padding-top:0"><div class="wrap">
@@ -54,7 +54,7 @@
   <a href="https://github.com/WenkunHe/snooker-ratings">Source on GitHub</a>
 </div></footer>
 
-<script src="app.js?v=b8115b0a27"></script>
+<script src="app.js?v=251fa26903"></script>
 <script>
 fetch('data/summary.json').then((r) => r.json()).then((d) => {
   document.getElementById('s-matches').textContent = fmt(d.n_matches);
@@ -64,22 +64,23 @@ fetch('data/summary.json').then((r) => r.json()).then((d) => {
   const COLORS = ['#D29B1C', '#2A78D6', '#D1495B', '#3F9B68', '#7B5EA7', '#E07B39', '#22A7C9', '#C05299', '#23272E', '#8C6D46'];
   const series = d.top_history.map((s, i) => ({ name: s.name, id: s.id, points: s.points, color: COLORS[i % COLORS.length] }));
   const box = document.getElementById('top-chart'), legend = document.getElementById('legend');
+  box.pinned = new Set();
   const btns = series.map((s, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lg'; b.setAttribute('aria-pressed', 'false');
     const sw = document.createElement('i'); sw.style.background = s.color; b.appendChild(sw);
-    b.appendChild(document.createTextNode(s.name));
+    const nm = document.createElement('span'); nm.className = 'lg-n'; nm.textContent = s.name; b.appendChild(nm);
     b.addEventListener('mouseenter', () => box.highlight(i));
     b.addEventListener('mouseleave', () => box.highlight(null));
     b.addEventListener('focus', () => { if (b.matches(':focus-visible')) box.highlight(i); });
     b.addEventListener('blur', () => box.highlight(null));
-    b.addEventListener('click', () => { box.pinned = box.pinned === i ? null : i; box.highlight(null); });
+    b.addEventListener('click', () => { if (box.pinned.has(i)) box.pinned.delete(i); else box.pinned.add(i); box.highlight(i); });
     legend.appendChild(b); return b;
   });
   lineChart(box, series, { label: 'Rating history of the current top 10',
     onclick: (s) => { location.href = 'player.html?id=' + s.id; },
-    onhighlight: (j) => btns.forEach((b, i) => {
-      b.classList.toggle('dim', j != null && i !== j);
-      b.setAttribute('aria-pressed', box.pinned === i ? 'true' : 'false');
+    onhighlight: (on) => btns.forEach((b, i) => {
+      b.classList.toggle('dim', on.size > 0 && !on.has(i));
+      b.setAttribute('aria-pressed', box.pinned.has(i) ? 'true' : 'false');
     }) });
 
   const body = document.getElementById('rank-body'), q = document.getElementById('q'), more = document.getElementById('more');
