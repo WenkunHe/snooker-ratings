@@ -4,7 +4,7 @@ from collections import defaultdict
 import numpy as np
 from whr import WHR, ELO
 
-W2 = 2.0          # Elo^2 per day, chosen by out-of-sample log loss
+W2 = 3.0          # Elo^2 per day, chosen by out-of-sample log loss
 OFFSET = 1500     # rating of the virtual prior opponent
 ACTIVE_DAYS = 365
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

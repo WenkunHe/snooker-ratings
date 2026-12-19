@@ -91,6 +91,32 @@ def parse_event(h, e):
     return out
 
 
+def dedupe(matches, events):
+    """Main-event and Winners'-group pages also list the rounds of their qualifiers / groups.
+    If a later event shares >= 5 identical matches (same players, same score) with an event that
+    started within 60 days before it, drop those copies from the later event."""
+    from collections import defaultdict
+    day = {i: dt.date(*map(int, e['start'].split('.'))).toordinal() for i, e in events.items()}
+    sig = lambda m: (m['ev'], frozenset([(m['p1'], m['s1']), (m['p2'], m['s2'])]))
+    by_key = defaultdict(list)
+    for i, m in enumerate(matches):
+        by_key[sig(m)[1]].append(i)
+    shared = defaultdict(list)  # (earlier ev, later ev) -> indices in later ev
+    for idx in by_key.values():
+        if len(idx) < 2:
+            continue
+        for a in idx:
+            for b in idx:
+                ea, eb = matches[a]['ev'], matches[b]['ev']
+                if ea != eb and (day[ea], ea) < (day[eb], eb) and day[eb] - day[ea] <= 60:
+                    shared[(ea, eb)].append(b)
+    drop = set()
+    for (ea, eb), idx in shared.items():
+        if len(set(idx)) >= 5:
+            drop.update(idx)
+    return [m for i, m in enumerate(matches) if i not in drop]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--full', action='store_true')
@@ -101,6 +127,7 @@ def main():
     ev_path, m_path = os.path.join(DATA, 'events.json'), os.path.join(DATA, 'matches.json')
     events = {} if a.full or not os.path.exists(ev_path) else {e['id']: e for e in json.load(open(ev_path))}
     matches = [] if a.full or not os.path.exists(m_path) else json.load(open(m_path))
+    matches = dedupe(matches, events)
     have = {m['ev'] for m in matches}
     old_n = len(matches)
     seasons = range(FIRST_SEASON, cur + 1) if a.full or not events else range(cur - 1, cur + 1)
@@ -125,6 +152,7 @@ def main():
         got = parse_event(fetch(f'{BASE}?event={e["id"]}', cache, f'event_{e["id"]}.html'), e)
         matches += got
         print(e['season'], e['name'], len(got), flush=True)
+    matches = dedupe(matches, events)
     # guard: a site outage or layout change must never shrink the stored data
     if old_n and len(matches) < old_n * 0.99:
         raise SystemExit(f'abort: matches would drop from {old_n} to {len(matches)}')
