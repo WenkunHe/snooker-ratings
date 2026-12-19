@@ -3,6 +3,7 @@ import datetime as dt, json, math, os, shutil
 from collections import defaultdict
 import numpy as np
 from whr import WHR, ELO
+from flags import FLAGS
 
 W2 = 3.0          # Elo^2 per day, chosen by out-of-sample log loss
 OFFSET = 1500     # rating of the virtual prior opponent
@@ -49,7 +50,7 @@ os.makedirs(os.path.join(OUT, 'players'))
 rank = []
 for p in model.days:
     d = model.days[p]
-    rank.append({'id': p, 'name': info[p]['name'], 'country': info[p]['country'], 'born': birth.get(p, ''),
+    rank.append({'id': p, 'name': info[p]['name'], 'country': info[p]['country'], 'flag': FLAGS.get(info[p]['country'], ''), 'born': birth.get(p, ''),
                  'elo': round(float(model.r[p][-1]) * ELO + OFFSET), 'n': len(model.g[p]), 'w': sum(1 for g in model.g[p] if g[3] == 1.0),
                  'last': dt.date.fromordinal(int(d[-1])).isoformat(), 'active': bool(d[-1] > last_day - ACTIVE_DAYS)})
 rank.sort(key=lambda r: -r['elo'])
@@ -63,7 +64,7 @@ for p in model.days:
         me, op = (1, 2) if m['p1'] == p else (2, 1)
         ms.append([dt.date.fromordinal(m['_day']).isoformat(), events[m['ev']]['name'], m[f'p{op}'], m[f'n{op}'],
                    elo(m[f'p{op}'], m['_day']), m[f's{me}'], m[f's{op}']])
-    json.dump({'id': p, **info[p], 'born': birth.get(p, ''), 'history': hist, 'matches': ms},
+    json.dump({'id': p, **info[p], 'flag': FLAGS.get(info[p]['country'], ''), 'born': birth.get(p, ''), 'history': hist, 'matches': ms},
               open(os.path.join(OUT, 'players', f'{p}.json'), 'w'), separators=(',', ':'))
 
 # history of the current top 10 active players, one point per 14 days
@@ -82,7 +83,7 @@ for r in top:
     series.append({'id': p, 'name': r['name'], 'points': pts})
 
 json.dump({'updated': dt.date.today().isoformat(), 'last_match': dt.date.fromordinal(last_day).isoformat(),
-           'n_matches': len(games), 'n_players': len(model.days), 'first_season': '2014/15',
+           'n_matches': len(games), 'first_match': dt.date.fromordinal(games[0][0]).isoformat(), 'n_players': len(model.days), 'first_season': '2014/15',
            'ranking': [r for r in rank if r['active']], 'top_history': series},
           open(os.path.join(OUT, 'summary.json'), 'w'), separators=(',', ':'))
 # cache-busting: reference app.js / style.css with a content hash so browsers never mix old and new

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player · Snooker Ratings</title>
-<link rel="stylesheet" href="style.css?v=251fa26903">
+<link rel="stylesheet" href="style.css?v=57cd240f27">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -43,13 +43,15 @@
   <a href="https://github.com/WenkunHe/snooker-ratings">Source on GitHub</a>
 </div></footer>
 
-<script src="app.js?v=251fa26903"></script>
+<script src="app.js?v=57cd240f27"></script>
 <script>
 const id = new URLSearchParams(location.search).get('id');
 Promise.all([fetch(`data/players/${encodeURIComponent(id)}.json`, { cache: 'no-cache' }).then((r) => r.json()), fetch('data/summary.json', { cache: 'no-cache' }).then((r) => r.json())]).then(([p, s]) => {
   document.title = `${p.name} · Snooker Ratings`;
   document.getElementById('p-name').textContent = p.name;
-  document.getElementById('p-country').textContent = [p.country, p.born ? 'Born ' + p.born : ''].filter(Boolean).join(' · ') || '\u00a0';
+  const pc = document.getElementById('p-country');
+  pc.textContent = [p.country, p.born ? 'Born ' + p.born : ''].filter(Boolean).join(' · ') || '\u00a0';
+  if (p.flag) { const im = document.createElement('img'); im.className = 'flag'; im.src = 'flags/' + p.flag + '.svg'; im.alt = ''; im.onerror = () => im.remove(); pc.prepend(im); im.style.margin = '0 8px 0 0'; }
   const last = p.history[p.history.length - 1];
   document.getElementById('p-elo').textContent = last[1];
   const rk = s.ranking.findIndex((r) => r.id === p.id);

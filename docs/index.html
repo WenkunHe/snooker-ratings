@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snooker Ratings</title>
 <meta name="description" content="Whole-History Ratings of professional snooker players since 2014/15, updated every 3 days.">
-<link rel="stylesheet" href="style.css?v=251fa26903">
+<link rel="stylesheet" href="style.css?v=57cd240f27">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -25,10 +25,10 @@
 
 <section class="band"><div class="wrap">
   <div class="eyebrow">History</div>
-  <h2>Current top 10 since 2014/15</h2>
+  <h2>Rating history since 2014/15</h2>
   <div class="legend" id="legend" role="group" aria-label="Players"></div>
   <div class="chart" id="top-chart"></div>
-  <p class="cap">Hover a name to show its line; click names to keep several highlighted. Click a line to open the player's page.</p>
+  <p class="cap">Starts with the current top 10. Add or remove any player with the chart button in the ranking; hover or click names to highlight.</p>
 </div></section>
 
 <section class="band" id="ranking" style="padding-top:0"><div class="wrap">
@@ -36,7 +36,7 @@
   <h2>Active players</h2>
   <input class="search" id="q" type="search" placeholder="Search player" aria-label="Search player">
   <div class="tbl"><table>
-    <thead><tr><th class="l">Rank</th><th class="l">Name</th><th class="l hide-sm">Country</th><th class="l hide-sm">Born</th><th>Elo</th><th class="hide-sm">Matches / Wins / Rate</th></tr></thead>
+    <thead><tr><th class="l">Rank</th><th class="l"><span class="sr">Chart</span></th><th class="l">Name</th><th class="l hide-sm">Country</th><th class="l hide-sm">Born</th><th>Elo</th><th class="hide-sm">Matches / Wins / Rate</th></tr></thead>
     <tbody id="rank-body"></tbody>
   </table></div>
   <div class="more"><button class="btn" id="more" type="button">Show all</button></div>
@@ -54,34 +54,78 @@
   <a href="https://github.com/WenkunHe/snooker-ratings">Source on GitHub</a>
 </div></footer>
 
-<script src="app.js?v=251fa26903"></script>
+<script src="app.js?v=57cd240f27"></script>
 <script>
 fetch('data/summary.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
   document.getElementById('s-matches').textContent = fmt(d.n_matches);
   document.getElementById('s-players').textContent = fmt(d.n_players);
   document.getElementById('s-last').textContent = d.last_match;
   document.getElementById('s-upd').textContent = d.updated;
-  const COLORS = ['#D29B1C', '#2A78D6', '#D1495B', '#3F9B68', '#7B5EA7', '#E07B39', '#22A7C9', '#C05299', '#23272E', '#8C6D46'];
-  const series = d.top_history.map((s, i) => ({ name: s.name, id: s.id, points: s.points, color: COLORS[i % COLORS.length] }));
+  const COLORS = ['#D29B1C', '#2A78D6', '#D1495B', '#3F9B68', '#7B5EA7', '#E07B39', '#22A7C9', '#C05299', '#23272E', '#8C6D46',
+    '#6BA539', '#4F5FD0', '#E35D6A', '#2E8A86', '#A97BD6', '#B5651D', '#5C6F2E', '#D96FA4', '#3C6E9E', '#9A3B3B'];
+  const byId = new Map(d.ranking.map((r) => [r.id, r]));
+  const cache = new Map(d.top_history.map((s) => [s.id, s.points]));
+  const color = new Map();
+  let sel = d.top_history.map((s) => s.id);
+  sel.forEach((id, i) => color.set(id, COLORS[i]));
+  const pinned = new Set();
   const box = document.getElementById('top-chart'), legend = document.getElementById('legend');
-  box.pinned = new Set();
-  const btns = series.map((s, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'lg'; b.setAttribute('aria-pressed', 'false');
-    const sw = document.createElement('i'); sw.style.background = s.color; b.appendChild(sw);
-    const nm = document.createElement('span'); nm.className = 'lg-n'; nm.textContent = s.name; b.appendChild(nm);
-    b.addEventListener('mouseenter', () => box.highlight(i));
-    b.addEventListener('mouseleave', () => box.highlight(null));
-    b.addEventListener('focus', () => { if (b.matches(':focus-visible')) box.highlight(i); });
-    b.addEventListener('blur', () => box.highlight(null));
-    b.addEventListener('click', () => { if (box.pinned.has(i)) box.pinned.delete(i); else box.pinned.add(i); box.highlight(i); });
-    legend.appendChild(b); return b;
-  });
-  lineChart(box, series, { label: 'Rating history of the current top 10',
+  const nameOf = (id) => (byId.get(id) || {}).name || d.top_history.find((s) => s.id === id)?.name || String(id);
+  const freeColor = () => COLORS.find((c) => ![...color.values()].includes(c)) || COLORS[color.size % COLORS.length];
+  const thin = (hist) => {  // one point per 14 days, last game day of each window
+    const out = []; let last = null;
+    for (const h of hist) { const b = Math.floor(toT(h[0]) / 864e5 / 14); if (out.length && b === last) out[out.length - 1] = [h[0], h[1]]; else out.push([h[0], h[1]]); last = b; }
+    return out;
+  };
+  let btns = [];
+  const syncPins = () => { box.pinned = new Set(sel.map((id, i) => (pinned.has(id) ? i : -1)).filter((i) => i >= 0)); };
+  const redraw = () => {
+    btns = sel.map((id, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'lg'; b.setAttribute('aria-pressed', pinned.has(id) ? 'true' : 'false');
+      const sw = document.createElement('i'); sw.style.background = color.get(id); b.appendChild(sw);
+      const nm = document.createElement('span'); nm.className = 'lg-n'; nm.textContent = nameOf(id); b.appendChild(nm);
+      const x = document.createElement('span'); x.className = 'x'; x.textContent = '×'; x.title = 'Remove from chart'; b.appendChild(x);
+      x.addEventListener('click', (ev) => { ev.stopPropagation(); toggle(id); });
+      b.addEventListener('mouseenter', () => box.highlight(i));
+      b.addEventListener('mouseleave', () => box.highlight(null));
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) box.highlight(i); });
+      b.addEventListener('blur', () => box.highlight(null));
+      b.addEventListener('click', () => { if (pinned.has(id)) pinned.delete(id); else pinned.add(id); syncPins(); box.highlight(i); });
+      return b;
+    });
+    legend.replaceChildren(...btns);
+    syncPins();
+    box.setSeries(sel.map((id) => ({ name: nameOf(id), id, points: cache.get(id), color: color.get(id) })));
+    document.querySelectorAll('#rank-body .tog').forEach(paintTog);
+  };
+  const paintTog = (b) => {
+    const id = +b.dataset.id, on = sel.includes(id);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.style.background = on ? color.get(id) : '';
+    b.title = on ? 'Remove from chart' : 'Add to chart';
+  };
+  const toggle = async (id) => {
+    if (sel.includes(id)) {
+      sel = sel.filter((x) => x !== id); color.delete(id); pinned.delete(id);
+    } else {
+      if (!cache.has(id)) {
+        const p = await fetch(`data/players/${id}.json`, { cache: 'no-cache' }).then((r) => r.json());
+        cache.set(id, thin(p.history));
+      }
+      if (sel.includes(id)) return;
+      color.set(id, freeColor()); sel = [...sel, id];
+    }
+    redraw();
+  };
+  lineChart(box, [], { label: 'Rating history of selected players', domain: [d.first_match, d.last_match],
+    empty: 'Use the chart buttons in the ranking below to add players.',
     onclick: (s) => { location.href = 'player.html?id=' + s.id; },
     onhighlight: (on) => btns.forEach((b, i) => {
       b.classList.toggle('dim', on.size > 0 && !on.has(i));
-      b.setAttribute('aria-pressed', box.pinned.has(i) ? 'true' : 'false');
+      b.setAttribute('aria-pressed', pinned.has(sel[i]) ? 'true' : 'false');
     }) });
+  window.skToggle = toggle;
+  window.skPaintTog = paintTog;
 
   const body = document.getElementById('rank-body'), q = document.getElementById('q'), more = document.getElementById('more');
   let all = false;
@@ -94,8 +138,13 @@ fetch('data/summary.json', { cache: 'no-cache' }).then((r) => r.json()).then((d)
       const tr = document.createElement('tr');
       const td = (txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = txt; tr.appendChild(c); return c; };
       td(r.rank, 'l rk');
+      const g = td('', 'l tg'); const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'tog'; tb.dataset.id = r.id;
+      tb.setAttribute('aria-label', 'Show ' + r.name + ' in chart');
+      tb.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="1.5,12 5.5,7.5 9,10 14.5,3.5"/></svg>';
+      tb.addEventListener('click', () => window.skToggle(r.id)); window.skPaintTog(tb); g.appendChild(tb);
       const n = td('', 'l'); const a = document.createElement('a'); a.href = 'player.html?id=' + r.id; a.textContent = r.name; n.appendChild(a);
-      td(r.country, 'l hide-sm lo'); td(r.born || '–', 'l hide-sm lo'); td(r.elo, 'w'); td(r.w != null ? `${fmt(r.n)} / ${fmt(r.w)} / ${(100 * r.w / r.n).toFixed(1)}%` : fmt(r.n), 'hide-sm lo');
+      const c = td(r.country, 'l hide-sm lo');
+      if (r.flag) { const im = document.createElement('img'); im.className = 'flag'; im.src = 'flags/' + r.flag + '.svg'; im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); c.appendChild(im); } td(r.born || '–', 'l hide-sm lo'); td(r.elo, 'w'); td(r.w != null ? `${fmt(r.n)} / ${fmt(r.w)} / ${(100 * r.w / r.n).toFixed(1)}%` : fmt(r.n), 'hide-sm lo');
       return tr;
     }));
     more.parentElement.hidden = all || !!term || d.ranking.length <= 50;
@@ -103,6 +152,7 @@ fetch('data/summary.json', { cache: 'no-cache' }).then((r) => r.json()).then((d)
   q.addEventListener('input', render);
   more.addEventListener('click', () => { all = true; render(); });
   render();
+  redraw();
 });
 </script>
 </body>

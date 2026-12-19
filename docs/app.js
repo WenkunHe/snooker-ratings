@@ -20,12 +20,18 @@ function niceTicks(lo, hi, n) {
 /* series: [{name, points: [[date, elo, sigma?]], hi?}] */
 function lineChart(box, series, opt = {}) {
   const draw = () => {
-    box.querySelectorAll('svg, .tip').forEach((n) => n.remove());
+    box.querySelectorAll('svg, .tip, .empty').forEach((n) => n.remove());
+    if (!series.length) {
+      const e = document.createElement('p'); e.className = 'empty'; e.textContent = opt.empty || 'No data'; box.appendChild(e);
+      if (opt.onhighlight) opt.onhighlight(new Set());
+      return;
+    }
     const W = box.clientWidth, H = opt.height || Math.max(300, Math.min(460, W * 0.5));
     const labelW = opt.labels ? Math.min(150, W * 0.24) : 0;
     const m = { t: 10, r: 12 + labelW, b: 26, l: 42 };
     const all = series.flatMap((s) => s.points);
-    const t0 = Math.min(...all.map((p) => toT(p[0]))), t1 = Math.max(...all.map((p) => toT(p[0])));
+    const t0 = opt.domain ? toT(opt.domain[0]) : Math.min(...all.map((p) => toT(p[0])));
+    const t1 = opt.domain ? toT(opt.domain[1]) : Math.max(...all.map((p) => toT(p[0])));
     let y0 = Math.min(...all.map((p) => p[1] - (opt.band ? p[2] : 0))), y1 = Math.max(...all.map((p) => p[1] + (opt.band ? p[2] : 0)));
     const pad = (y1 - y0) * 0.06 + 5; y0 -= pad; y1 += pad;
     const x = (t) => m.l + (t - t0) / (t1 - t0 || 1) * (W - m.l - m.r);
@@ -110,6 +116,7 @@ function lineChart(box, series, opt = {}) {
     if (opt.onclick) hit.addEventListener('click', () => { if (cur != null) opt.onclick(series[cur]); });
     setHi(null);
   };
+  box.setSeries = (s) => { series = s; draw(); };
   draw();
   let w = box.clientWidth;
   new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; draw(); } }).observe(box);
