@@ -26,8 +26,9 @@
 <section class="band"><div class="wrap">
   <div class="eyebrow">History</div>
   <h2>Current top 10 since 2014/15</h2>
+  <div class="legend" id="legend" role="group" aria-label="Players"></div>
   <div class="chart" id="top-chart"></div>
-  <p class="cap">Hover to highlight a player; click a line to open the player's page.</p>
+  <p class="cap">Hover a name to show its line; click a name to keep it highlighted. Click a line to open the player's page.</p>
 </div></section>
 
 <section class="band" id="ranking" style="padding-top:0"><div class="wrap">
@@ -60,9 +61,27 @@ fetch('data/summary.json').then((r) => r.json()).then((d) => {
   document.getElementById('s-players').textContent = fmt(d.n_players);
   document.getElementById('s-last').textContent = d.last_match;
   document.getElementById('s-upd').textContent = d.updated;
-  const series = d.top_history.map((s, i) => ({ name: s.name, id: s.id, points: s.points, hi: i === 0 }));
-  lineChart(document.getElementById('top-chart'), series, { labels: true, label: 'Rating history of the current top 10',
-    onclick: (s) => { location.href = 'player.html?id=' + s.id; } });
+  const COLORS = ['#D29B1C', '#2A78D6', '#D1495B', '#3F9B68', '#7B5EA7', '#E07B39', '#1B998B', '#C05299', '#5F6672', '#8C6D46'];
+  const series = d.top_history.map((s, i) => ({ name: s.name, id: s.id, points: s.points, color: COLORS[i % COLORS.length] }));
+  const box = document.getElementById('top-chart'), legend = document.getElementById('legend');
+  const btns = series.map((s, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lg'; b.setAttribute('aria-pressed', 'false');
+    const sw = document.createElement('i'); sw.style.background = s.color; b.appendChild(sw);
+    const rk = document.createElement('span'); rk.className = 'lg-rk'; rk.textContent = i + 1; b.appendChild(rk);
+    b.appendChild(document.createTextNode(s.name));
+    b.addEventListener('mouseenter', () => box.highlight(i));
+    b.addEventListener('mouseleave', () => box.highlight(null));
+    b.addEventListener('focus', () => { if (b.matches(':focus-visible')) box.highlight(i); });
+    b.addEventListener('blur', () => box.highlight(null));
+    b.addEventListener('click', () => { box.pinned = box.pinned === i ? null : i; box.highlight(null); });
+    legend.appendChild(b); return b;
+  });
+  lineChart(box, series, { label: 'Rating history of the current top 10',
+    onclick: (s) => { location.href = 'player.html?id=' + s.id; },
+    onhighlight: (j) => btns.forEach((b, i) => {
+      b.classList.toggle('dim', j != null && i !== j);
+      b.setAttribute('aria-pressed', box.pinned === i ? 'true' : 'false');
+    }) });
 
   const body = document.getElementById('rank-body'), q = document.getElementById('q'), more = document.getElementById('more');
   let all = false;

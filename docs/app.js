@@ -52,32 +52,30 @@ function lineChart(box, series, opt = {}) {
         s.slice().reverse().map((p) => `L${x(toT(p[0])).toFixed(1)},${y(p[1] - p[2]).toFixed(1)}`).join('') + 'Z';
       el('path', { d, fill: 'var(--gold-soft)' }, svg);
     }
+    const rule = el('line', { y1: m.t, y2: H - m.b, stroke: 'var(--axis)', 'stroke-dasharray': '3 3', visibility: 'hidden' });
     const lines = [], labels = [];
+    const col = (s) => s.color || (s.hi ? 'var(--gold-ink)' : 'var(--gray-line)');
     const order = series.map((s, i) => i).sort((a, b) => (series[a].hi ? 1 : 0) - (series[b].hi ? 1 : 0));
     for (const i of order) {
       const s = series[i];
-      lines[i] = el('path', { d: path(s.points), fill: 'none', stroke: s.hi ? 'var(--gold-ink)' : 'var(--gray-line)', 'stroke-width': s.hi ? 2.4 : 1.4, 'stroke-linejoin': 'round' }, svg);
+      lines[i] = el('path', { d: path(s.points), fill: 'none', stroke: col(s), 'stroke-width': s.hi && !s.color ? 2.4 : 1.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
     }
-    if (opt.labels) {
-      // end labels, nudged apart vertically
-      const ends = series.map((s, i) => ({ i, y: y(s.points[s.points.length - 1][1]) })).sort((a, b) => a.y - b.y);
-      for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + 14);
-      for (const e of ends) {
-        const s = series[e.i];
-        labels[e.i] = el('text', { x: W - m.r + 8, y: e.y + 4, class: 'lbl' + (s.hi ? ' hi' : '') }, svg);
-        labels[e.i].textContent = s.name;
-      }
-    }
-    const setHi = (j) => series.forEach((s, i) => {
-      const on = j == null ? s.hi : i === j;
-      lines[i].setAttribute('stroke', on ? 'var(--gold-ink)' : 'var(--gray-line)');
-      lines[i].setAttribute('stroke-width', on ? 2.4 : 1.4);
-      lines[i].style.opacity = j == null || on ? 1 : 0.35;
-      if (on && j != null) svg.appendChild(lines[i]);
-      if (labels[i]) labels[i].setAttribute('class', 'lbl' + (on ? ' hi' : ''));
-    });
+    let cur = null;
+    // j = index to emphasise, null = show all; box.pinned (set by a legend) wins when nothing is hovered
+    const setHi = (j) => {
+      if (j == null && box.pinned != null) j = box.pinned;
+      cur = j;
+      series.forEach((s, i) => {
+        const on = j === i;
+        lines[i].setAttribute('stroke-width', on ? 3.2 : (s.hi && !s.color ? 2.4 : 1.6));
+        lines[i].style.opacity = j == null || on ? 1 : 0.13;
+      });
+      if (j != null) svg.insertBefore(lines[j], rule);
+      if (opt.onhighlight) opt.onhighlight(j);
+    };
+    box.highlight = (j) => setHi(j);
     const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
-    const rule = el('line', { y1: m.t, y2: H - m.b, stroke: 'var(--axis)', 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+    svg.appendChild(rule);
     const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
     hit.addEventListener('pointermove', (ev) => {
       const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width, my = (ev.clientY - r.top) * H / r.height;
@@ -94,8 +92,12 @@ function lineChart(box, series, opt = {}) {
       const s = series[best.i];
       tip.innerHTML = '';
       const a = document.createElement('div'); a.className = 'tn'; a.textContent = best.p[0]; tip.appendChild(a);
+      if (series.length > 1) {
+        const nm = document.createElement('div'); const sw = document.createElement('i'); sw.style.background = col(s);
+        nm.appendChild(sw); nm.appendChild(document.createTextNode(s.name)); tip.appendChild(nm);
+      }
       const b = document.createElement('div'); b.className = 'tv';
-      b.textContent = (series.length > 1 ? s.name + '  ' : '') + best.p[1] + (best.p[2] != null ? ` ±${best.p[2]}` : '');
+      b.textContent = best.p[1] + (best.p[2] != null ? ` ±${best.p[2]}` : '');
       tip.appendChild(b);
       tip.classList.add('on');
       const px = mx / W * box.clientWidth, tw = tip.offsetWidth;
@@ -103,7 +105,8 @@ function lineChart(box, series, opt = {}) {
       tip.style.top = Math.max(0, my / H * r.height - 50) + 'px';
     });
     hit.addEventListener('pointerleave', () => { tip.classList.remove('on'); rule.setAttribute('visibility', 'hidden'); setHi(null); });
-    if (opt.onclick) hit.addEventListener('click', () => { const i = lines.findIndex((l) => l.getAttribute('stroke-width') === '2.4' && l.style.opacity !== '0.35'); if (i >= 0) opt.onclick(series[i]); });
+    if (opt.onclick) hit.addEventListener('click', () => { if (cur != null) opt.onclick(series[cur]); });
+    setHi(null);
   };
   draw();
   let w = box.clientWidth;
