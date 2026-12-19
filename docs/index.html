@@ -56,7 +56,7 @@
 
 <script src="app.js?v=251fa26903"></script>
 <script>
-fetch('data/summary.json').then((r) => r.json()).then((d) => {
+fetch('data/summary.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
   document.getElementById('s-matches').textContent = fmt(d.n_matches);
   document.getElementById('s-players').textContent = fmt(d.n_players);
   document.getElementById('s-last').textContent = d.last_match;
@@ -95,7 +95,7 @@ fetch('data/summary.json').then((r) => r.json()).then((d) => {
       const td = (txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = txt; tr.appendChild(c); return c; };
       td(r.rank, 'l rk');
       const n = td('', 'l'); const a = document.createElement('a'); a.href = 'player.html?id=' + r.id; a.textContent = r.name; n.appendChild(a);
-      td(r.country, 'l hide-sm lo'); td(r.elo, 'w'); td(`${fmt(r.n)} / ${fmt(r.w)}`, 'hide-sm lo');
+      td(r.country, 'l hide-sm lo'); td(r.elo, 'w'); td(`${fmt(r.n)} / ${r.w != null ? fmt(r.w) : "–"}`, 'hide-sm lo');
       return tr;
     }));
     more.parentElement.hidden = all || !!term || d.ranking.length <= 50;
