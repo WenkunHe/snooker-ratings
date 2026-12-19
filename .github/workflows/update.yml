@@ -1,8 +1,8 @@
-name: Weekly update
+name: Auto update
 
 on:
   schedule:
-    - cron: '0 6 * * 1'   # every Monday 06:00 UTC
+    - cron: '0 6 */3 * *'   # every 3 days, 06:00 UTC
   workflow_dispatch:
 
 permissions:
@@ -11,12 +11,14 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: pip install numpy scipy
+        timeout-minutes: 10
       - name: Fetch new results
         run: python scripts/scrape.py
       - name: Recompute ratings
@@ -26,5 +28,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data docs/data
-          git diff --cached --quiet || git commit -m "Weekly update $(date -u +%F)"
+          git diff --cached --quiet || git commit -m "Auto update $(date -u +%F)"
           git push

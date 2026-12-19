@@ -1,7 +1,7 @@
 """Fetch professional snooker results from snooker.org.
 
 Usage:
-  python scripts/scrape.py            # weekly update: recent seasons, unfinished / recent events
+  python scripts/scrape.py            # routine update: recent seasons, unfinished / recent events
   python scripts/scrape.py --full     # everything since 2014/15
   python scripts/scrape.py --cache D  # read pages from (and save to) directory D
 """
@@ -102,6 +102,7 @@ def main():
     events = {} if a.full or not os.path.exists(ev_path) else {e['id']: e for e in json.load(open(ev_path))}
     matches = [] if a.full or not os.path.exists(m_path) else json.load(open(m_path))
     have = {m['ev'] for m in matches}
+    old_n = len(matches)
     seasons = range(FIRST_SEASON, cur + 1) if a.full or not events else range(cur - 1, cur + 1)
     todo = []
     for s in seasons:
@@ -124,6 +125,9 @@ def main():
         got = parse_event(fetch(f'{BASE}?event={e["id"]}', cache, f'event_{e["id"]}.html'), e)
         matches += got
         print(e['season'], e['name'], len(got), flush=True)
+    # guard: a site outage or layout change must never shrink the stored data
+    if old_n and len(matches) < old_n * 0.99:
+        raise SystemExit(f'abort: matches would drop from {old_n} to {len(matches)}')
     matches.sort(key=lambda m: (events[m['ev']]['start'], m['ev'], m['round']))
     os.makedirs(DATA, exist_ok=True)
     json.dump(sorted(events.values(), key=lambda e: (e['start'], e['id'])), open(ev_path, 'w'), indent=0)
