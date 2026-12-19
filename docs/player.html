@@ -19,7 +19,7 @@
     <div><b id="p-elo">–</b>Elo</div>
     <div><b id="p-rank">–</b>Rank</div>
     <div><b id="p-peak">–</b>Peak</div>
-    <div><b id="p-n">–</b>Matches</div>
+    <div><b id="p-n">–</b>Matches / Wins</div>
   </div>
 </div></section>
 
@@ -57,7 +57,7 @@ Promise.all([fetch(`data/players/${encodeURIComponent(id)}.json`).then((r) => r.
   const peak = p.history.reduce((a, b) => (b[1] > a[1] ? b : a));
   document.getElementById('p-peak').textContent = `${peak[1]}`;
   document.getElementById('p-peak').title = peak[0];
-  document.getElementById('p-n').textContent = fmt(p.matches.length);
+  document.getElementById('p-n').textContent = `${fmt(p.matches.length)} / ${fmt(p.matches.filter((m) => m[5] > m[6]).length)}`;
   lineChart(document.getElementById('p-chart'), [{ name: p.name, points: p.history, hi: true }], { band: true, label: `Rating history of ${p.name}` });
 
   const body = document.getElementById('m-body'), more = document.getElementById('more');

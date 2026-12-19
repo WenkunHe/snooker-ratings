@@ -36,7 +36,7 @@
   <h2>Active players</h2>
   <input class="search" id="q" type="search" placeholder="Search player" aria-label="Search player">
   <div class="tbl"><table>
-    <thead><tr><th class="l">Rank</th><th class="l">Name</th><th class="l hide-sm">Country</th><th>Elo</th><th class="hide-sm">Matches</th></tr></thead>
+    <thead><tr><th class="l">Rank</th><th class="l">Name</th><th class="l hide-sm">Country</th><th>Elo</th><th class="hide-sm">Matches / Wins</th></tr></thead>
     <tbody id="rank-body"></tbody>
   </table></div>
   <div class="more"><button class="btn" id="more" type="button">Show all</button></div>
@@ -95,7 +95,7 @@ fetch('data/summary.json').then((r) => r.json()).then((d) => {
       const td = (txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = txt; tr.appendChild(c); return c; };
       td(r.rank, 'l rk');
       const n = td('', 'l'); const a = document.createElement('a'); a.href = 'player.html?id=' + r.id; a.textContent = r.name; n.appendChild(a);
-      td(r.country, 'l hide-sm lo'); td(r.elo, 'w'); td(fmt(r.n), 'hide-sm lo');
+      td(r.country, 'l hide-sm lo'); td(r.elo, 'w'); td(`${fmt(r.n)} / ${fmt(r.w)}`, 'hide-sm lo');
       return tr;
     }));
     more.parentElement.hidden = all || !!term || d.ranking.length <= 50;

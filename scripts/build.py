@@ -48,7 +48,7 @@ rank = []
 for p in model.days:
     d = model.days[p]
     rank.append({'id': p, 'name': info[p]['name'], 'country': info[p]['country'],
-                 'elo': round(float(model.r[p][-1]) * ELO + OFFSET), 'n': len(model.g[p]),
+                 'elo': round(float(model.r[p][-1]) * ELO + OFFSET), 'n': len(model.g[p]), 'w': sum(1 for g in model.g[p] if g[3] == 1.0),
                  'last': dt.date.fromordinal(int(d[-1])).isoformat(), 'active': bool(d[-1] > last_day - ACTIVE_DAYS)})
 rank.sort(key=lambda r: -r['elo'])
 
