@@ -4183,5 +4183,14 @@
 "name": "Scottish Open",
 "tour": "Main",
 "type": "Ranking"
+},
+{
+"season": 2026,
+"id": 2794,
+"start": "2026.12.21",
+"end": "2026.12.22",
+"name": "Championship League - Group 1",
+"tour": "Main",
+"type": "Invitational"
 }
 ]
